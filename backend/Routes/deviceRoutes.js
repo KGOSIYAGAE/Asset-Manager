@@ -7,6 +7,7 @@ const {
   getLoanedDevices,
   getDevicesDueReturn,
   getDevicesStats,
+
   getDevice,
   getDeviceDetails,
   getDevicesAssigned,

@@ -34,10 +34,13 @@ export const handleOpenForm = (transaction, setOpenModal, showToast) => {
 
     if (userType === "Staff" && transaction?.status === "Assigned") {
       formType = "Staff-Issue";
+      formData = transaction;
     } else if (userType === "Student" && transaction?.status === "Assigned") {
       formType = "Student-Issue";
+      formData = transaction;
     } else if (transaction?.status === "Loaned") {
       formType = "Loan-Issue";
+      formData = transaction;
     } else if (transaction?.status === "Returned") {
       formType = "Return-form";
       formData = transaction;

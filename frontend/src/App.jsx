@@ -79,11 +79,7 @@ function App() {
   const Layout = () => {
     return (
       <div className="w-screen lg:flex lg:flex-row ">
-        <div
-          className={` ${
-            isMinimize ? "w-[250px] bg-black bg-opacity-15 lg:w-[60px] absolute lg:translate-x-0 lg:relative z-30 " : "absolute -translate-x-72  lg:translate-x-0 lg:relative lg:w-2/12 z-50 "
-          }`}
-        >
+        <div className={` ${isMinimize ? "w-[250px] bg-black bg-opacity-15 lg:w-[60px] absolute lg:translate-x-0 lg:relative " : "absolute -translate-x-72  lg:translate-x-0 lg:relative lg:w-2/12 "}`}>
           <Menu isMinimized={isMinimize} setIsMinimize={setIsMinimize} onCloseMenu={handleMinimizeMenu} />
         </div>
         <div className={`${isMinimize ? "w-full p-2 lg:p-0" : "lg:w-10/12 p-2 lg:p-0"} flex flex-col`}>

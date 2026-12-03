@@ -26,6 +26,15 @@ function Menu({ isMinimized, setIsMinimize, onCloseMenu }) {
   const [showGeneralSettingstOption, setShowGeneralSettingsOptions] = useState(false);
   const [showSystemSettingstOption, setShowSystemSettingsOptions] = useState(false);
 
+  const toggleOptions = (status, option) => {
+    if (status) {
+      setShowAcademicOptions(false);
+      setShowDeviceCatalogOptions(false);
+      setShowOrganizationOptions(false);
+      setShowSettingsOptions(false);
+    }
+  };
+
   return (
     <div className="  h-svh flex flex-col justify-between  text-white">
       <div className={`h-svh flex flex-col bg-red-600 ${isMinimized ? "items-center lg:w-[60px] " : ""} p-3 `}>

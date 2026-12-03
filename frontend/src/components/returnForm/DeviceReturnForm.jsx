@@ -66,8 +66,6 @@ function DeviceReturnForm({ handleSendEmail, handleOnPrint, iframeRef, deviceId,
   };
 
   useEffect(() => {
-    console.log(clickedTransactionData);
-
     getUserData();
     getDeviceDetails();
     handleSetIssuerApproverSignature(deviceDetails_);
@@ -88,7 +86,7 @@ function DeviceReturnForm({ handleSendEmail, handleOnPrint, iframeRef, deviceId,
           <SendViaEmail
             text={"Send Using Email"}
             onClick={() => {
-              handleSendEmail(userData?.staff_no || userData?.student_number, "Return-form", deviceDetails?.id);
+              handleSendEmail(userData?.staff_no || userData?.student_number, "Return-form", deviceDetails?.id, clickedTransactionData.id);
             }}
           />
           <PrintButton

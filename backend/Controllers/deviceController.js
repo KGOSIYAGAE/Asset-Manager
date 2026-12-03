@@ -2,6 +2,7 @@ const { query } = require("../util/pg_dbConnection");
 const format = require("pg-format");
 const { createNewLog } = require("./deviceTransactionsController");
 const { sendApprovalEmail, sendApprovedEmail, sendRejectionEmail } = require("./notificationsController");
+const { buildForm, emailForm, saveFormToStorage, assetsDepartmentEmailTemplate } = require("../util/formService");
 
 //Check Previous device status
 const checkDeviceStatus = async (id) => {
@@ -234,7 +235,7 @@ const updateDevice = async (req, res) => {
       return res.status(400).json({ message: "Device Id is required!", error: true });
     }
 
-    const { assetTag, deviceModel_id, serial_no, spec, device_condition, status, warranty_end_date, invoice_no, purchaseValue, currentValue } = req.body;
+    const { assetTag, deviceModel_id, serial_no, device_condition, status, warranty_end_date, invoice_no, purchaseValue, currentValue } = req.body;
 
     if (!assetTag) {
       return res.status(400).json({ message: "Asset Tag is required!", error: true });
@@ -248,9 +249,9 @@ const updateDevice = async (req, res) => {
     if (!serial_no) {
       return res.status(400).json({ message: "Serial number is required!", error: true });
     }
-    if (!spec) {
+    /*if (!spec) {
       return res.status(400).json({ message: "Specification is required!", error: true });
-    }
+    }*/
     /*if (!deviceCategory_id) {
       return res.status(400).json({ message: "Category is required!", error: true });
     }*/
@@ -274,8 +275,8 @@ const updateDevice = async (req, res) => {
     }
 
     const update_device_query =
-      "UPDATE devices SET model_id=$1, device_condition=$2, status=$3, asset_tag=$4, serial_no=$5, specification=$6, warranty_end_date=$7, purchase_price=$8, value_price=$9, invoice_number=$10, updated_at=NOW() WHERE id =$11 ;";
-    const VALUES = [deviceModel_id, device_condition, status, assetTag, serial_no, spec, warranty_end_date, purchaseValue, currentValue, invoice_no];
+      "UPDATE devices SET model_id=$1, device_condition=$2, status=$3, asset_tag=$4, serial_no=$5, warranty_end_date=$6, purchase_price=$7, value_price=$8, invoice_number=$9, updated_at=NOW() WHERE id =$10 ;";
+    const VALUES = [deviceModel_id, device_condition, status, assetTag, serial_no, warranty_end_date, purchaseValue, currentValue, invoice_no];
 
     const { rowCount } = await query(update_device_query, [...VALUES, id]);
 
@@ -519,6 +520,35 @@ WHERE is_deleted = false OR is_deleted IS NULL;
     FROM "deviceDetails" devices
     WHERE (is_deleted = false OR is_deleted IS NULL);`;
 
+    //11. Staff Members with ending contract (within the last 60 days) or expiring within the next 60 days
+
+    const staffContractStatsQuery = `SELECT 
+    name, 
+    surname,  
+    staff_no,
+	post_name,
+	department_name,
+	 to_char(start_date::timestamp with time zone, 'DD Month YYYY'::text) AS start_date,
+	  to_char(end_date::timestamp with time zone, 'DD Month YYYY'::text) AS end_date,
+    CASE 
+    WHEN end_date < CURRENT_DATE THEN 'Expired'
+    ELSE 'Expiring Soon'
+    END AS contract_status,
+    CASE 
+    WHEN end_date < CURRENT_DATE 
+    THEN (CURRENT_DATE - end_date)   -- days past expiry
+    ELSE (end_date - CURRENT_DATE)        -- days until expiry
+    END AS days_diff,
+    CASE 
+    WHEN end_date < CURRENT_DATE 
+    THEN (CURRENT_DATE - end_date) || ' days ago'
+    ELSE (end_date - CURRENT_DATE) || ' days remaining'
+    END AS days_diff_label
+    FROM "StaffDetails" staff
+    WHERE end_date BETWEEN CURRENT_DATE - INTERVAL '5 days' 
+    AND CURRENT_DATE + INTERVAL '60 days'
+    AND (is_deleted = false OR is_deleted IS NULL) ORDER BY days_diff ASC LIMIT 10;`;
+
     const [
       devicesOverallSummaryResponse,
       devicesByMakeModelResponse,
@@ -529,6 +559,7 @@ WHERE is_deleted = false OR is_deleted IS NULL;
       devicesMakeModelStatusCountResponse,
       devicesWarrantyStatsResponse,
       deviceAssignedLoanedByUserResponse,
+      staffContractStatsResponse,
     ] = await Promise.all([
       query(devicesOverallSummaryQuery),
       query(devicesByMakeModelQuery),
@@ -539,6 +570,7 @@ WHERE is_deleted = false OR is_deleted IS NULL;
       query(devicesMakeModelStatusCountQuery),
       query(devicesWarrantyStatsQuery),
       query(deviceAssignedLoanedByUserQuery),
+      query(staffContractStatsQuery),
     ]);
 
     return res.status(200).json({
@@ -552,6 +584,7 @@ WHERE is_deleted = false OR is_deleted IS NULL;
         devicesMakeModelStatusCount: devicesMakeModelStatusCountResponse.rows,
         devicesWarrantyStats: devicesWarrantyStatsResponse.rows,
         deviceAssignedLoanedByUser: deviceAssignedLoanedByUserResponse.rows,
+        staffContractEnding: staffContractStatsResponse.rows,
       },
       message: "Success",
       error: false,
@@ -706,7 +739,7 @@ const assignDevice = async (req, res) => {
     //////////////////////////////////////////////////////////////////////////////
 
     //Verify if device exist
-    const verifyDevice = "SELECT * FROM devices WHERE id=$1;";
+    const verifyDevice = `SELECT * FROM "deviceDetails" WHERE id=$1;`;
     const { rows, rowCount } = await query(verifyDevice, [id]);
 
     if (rowCount === 0) {
@@ -759,7 +792,7 @@ const loanDevice = async (req, res) => {
 
     //////////////////////////////////////////////////////////////////////////////
     //Verify if device exist
-    const verifyDevice = "SELECT * FROM devices WHERE id=$1;";
+    const verifyDevice = `SELECT * FROM "deviceDetails" WHERE id=$1;`;
     const { rows, rowCount } = await query(verifyDevice, [id]);
 
     if (rowCount === 0) {
@@ -820,6 +853,16 @@ const releaseDevice = async (req, res) => {
 
     const device = rows[0];
 
+    //Verify Device Transaction
+    const verifyDeviceTransaction = `SELECT * FROM device_transactions WHERE device_serial_number=$1 AND user_id = $2`;
+    const transactionVerifyResponse = await query(verifyDeviceTransaction, [device.serial_no, device.current_user_id]);
+
+    if (!transactionVerifyResponse.rows) {
+      return res.status(400).json({ message: "Device transaction matching the id not found", error: true });
+    }
+
+    const transaction = transactionVerifyResponse.rows[0];
+
     //Update  transations table status, returned_by, return_date
     const updateDeviceCurrentState = "UPDATE device_transactions SET status=$1, returned_by=$2, return_date=NOW() WHERE device_serial_number=$3 AND user_id = $4";
     const deviceState = await query(updateDeviceCurrentState, [status, returned_by, device.serial_no, device.current_user_id]);
@@ -838,7 +881,23 @@ const releaseDevice = async (req, res) => {
       return res.status(400).json({ message: "An error occured when releasing the device from user", error: true });
     }
 
-    return res.status(200).json({ rowCount, message: `Device successfully released.`, error: false });
+    const { pdfBuffer, emailHtml, subject, fileName, folder, emailFileName, recieverEmail } = await buildForm({
+      user_id: device.current_user_id,
+      device_id: device.id,
+      formType: "Return-form",
+      transactionId: transaction.id,
+    });
+
+    //Save pdf file to storage
+    const finalPath = await saveFormToStorage({ folder, fileName, pdfBuffer, formType: "Return-form" });
+
+    //Send Form Via email to Assets Department
+    if (transaction.user_type === "Staff") {
+      const assetsEmailHTML = await assetsDepartmentEmailTemplate("Assets-Return-Notification");
+      const AssetsEmailFormResponse = await emailForm({ to: [`kgosiyagae.motabogi@spu.ac.za`], subject: "Asset Return Form", emailHtml: assetsEmailHTML, pdfBuffer, emailFileName });
+    }
+
+    return res.status(200).json({ rowCount, message: `Device successfully returned.`, error: false });
   } catch (error) {
     console.log(error);
     return res.status(500).json({ message: `Internal server error: ${error}`, error: true });
@@ -860,7 +919,7 @@ const rejectDeviceIssueLoan = async (req, res) => {
     }
 
     //Verify Device
-    const verifyDevice = `SELECT * FROM devices WHERE id = $1`;
+    const verifyDevice = `SELECT * FROM "deviceDetails" WHERE id = $1`;
     const { rows } = await query(verifyDevice, [id]);
 
     if (!rows) {
@@ -912,7 +971,7 @@ const approveDevice = async (req, res) => {
     }
 
     //Verify Device
-    const verifyDevice = `SELECT * FROM devices WHERE id = $1`;
+    const verifyDevice = `SELECT * FROM "deviceDetails" WHERE id = $1`;
     const { rows } = await query(verifyDevice, [id]);
 
     if (!rows) {
@@ -920,6 +979,16 @@ const approveDevice = async (req, res) => {
     }
 
     const device = rows[0];
+
+    //Verify Device Transaction
+    const verifyDeviceTransaction = `SELECT * FROM device_transactions WHERE id = $1`;
+    const transactionVerifyResponse = await query(verifyDeviceTransaction, [deviceTransactionId]);
+
+    if (!transactionVerifyResponse.rows) {
+      return res.status(400).json({ message: "Device transaction matching the id not found", error: true });
+    }
+
+    const transaction = transactionVerifyResponse.rows[0];
 
     //Update  transations table status, returned_by, return_date
     const updateDeviceCurrentState = "UPDATE device_transactions SET status=$1, approved_by=$2, approve_date=NOW() WHERE id=$3 ";
@@ -937,12 +1006,41 @@ const approveDevice = async (req, res) => {
       return res.status(400).json({ message: "An error occured when releasing the device from user", error: true });
     }
 
-    //Send Approved Email
+    //Send Approved Email to issuer
     const emailSent = await sendApprovedEmail(approved_by, deviceTransactionId, device, res);
 
-    if (emailSent) {
-      return res.status(200).json({ rowCount, message: `Device successfully ${device.status === "Loan Approval required" ? "loaned" : "assigned"}.`, error: false });
+    //Send Form Via email to reciver
+    let formType;
+    if (transaction.action_type === "Issue" && transaction.user_type === "Student") {
+      formType = "Student-Issue";
+    } else if (transaction.action_type === "Issue" && transaction.user_type === "Staff") {
+      formType = "Staff-Issue";
+    } else {
+      formType = "Loan-Issue";
     }
+
+    const { pdfBuffer, emailHtml, subject, fileName, folder, emailFileName, recieverEmail } = await buildForm({
+      user_id: device.current_user_id,
+      device_id: device.id,
+      formType: formType,
+      transactionId: deviceTransactionId,
+    });
+
+    //{user_type, action_type}
+    //formType: "Student-Issue",
+
+    const emailFormResponse = await emailForm({ to: [`${recieverEmail}`], subject, emailHtml, pdfBuffer, emailFileName });
+
+    //Save pdf file to storage
+    const finalPath = await saveFormToStorage({ folder, fileName, pdfBuffer, formType });
+
+    //Send Form Via email to Assets Department
+    if (transaction.user_type === "Staff") {
+      const assetsEmailHTML = await assetsDepartmentEmailTemplate("Assets-Issue-Notification");
+      const AssetsEmailFormResponse = await emailForm({ to: [`kgosiyagae.motabogi@spu.ac.za`], subject: "Asset Issue Form", emailHtml: assetsEmailHTML, pdfBuffer, emailFileName });
+    }
+
+    return res.status(200).json({ rowCount, message: `Device successfully ${device.status === "Loan Approval required" ? "loaned" : "assigned"} and form saved and sent via email.`, error: false });
   } catch (error) {
     console.log(error);
     return res.status(500).json({ message: `Internal server error: ${error}`, error: true });

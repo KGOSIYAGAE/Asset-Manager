@@ -130,7 +130,52 @@ const sendEmail = async (mailOptions) => {
   }
 };
 
-module.exports = { sendEmail };
+const getSharePointSiteInfo = async (req, res) => {
+  try {
+    //const { siteUrl } = req.query;
+
+    const siteUrl = "https://solplaatjeuniversity.sharepoint.com/sites/Test109-Assignments";
+
+    if (!siteUrl) {
+      return res.status(400).json({ success: false, message: "SharePoint site URL is required" });
+    }
+
+    // Extract hostname and server-relative path
+    const parsedUrl = new URL(siteUrl);
+
+    const hostname = parsedUrl.hostname;
+    const sitePath = parsedUrl.pathname.replace(/\/$/, "");
+
+    const data = await getToken();
+
+    const client = Client.init({
+      authProvider: (done) => done(null, data.token),
+    });
+
+    const site = await client.api(`/sites/${hostname}:${sitePath}`).select("id,name,displayName,webUrl,description").get();
+
+    // Fetch SharePoint site information
+    //const site = await graphClient.api(`/sites/${hostname}:${sitePath}`).select("id,name,displayName,webUrl,description").get();
+
+    return res.status(200).json({
+      success: true,
+      message: "SharePoint site information retrieved",
+      site: {
+        id: site.id,
+        name: site.name,
+        displayName: site.displayName,
+        webUrl: site.webUrl,
+        description: site.description,
+      },
+    });
+  } catch (error) {
+    console.error("SharePoint site lookup error:", error.response?.body || error.message);
+
+    return res.status(500).json({ message: `Unable to retrieve SharePoint site information: ${error.message}` });
+  }
+};
+
+module.exports = { sendEmail, getSharePointSiteInfo };
 
 /*const msal = require("@azure/msal-node");
 const fs = require("fs");

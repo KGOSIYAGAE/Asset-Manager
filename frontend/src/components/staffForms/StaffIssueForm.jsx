@@ -15,7 +15,7 @@ import SendViaEmail from "../buttons/sendViaEmail/SendViaEmail";
 import { getDocumentTemplate } from "../../services/api/documentTemplates/documentTemplates.Api";
 import { HandleSetDocumentTemplate } from "../../utils/HandleSetDocumentTemplate";
 
-function StaffIssueForm({ handleSendEmail, handleOnPrint, iframeRef, deviceId, staff_no, deviceDetails_ }) {
+function StaffIssueForm({ handleSendEmail, handleOnPrint, iframeRef, deviceId, staff_no, clickedTransactionData, deviceDetails_ }) {
   const [staffData, setStaffData] = useState();
   const [deviceDetails, setDeviceDetails] = useState();
   const [issuerApproverSignatures, setIssuerApproverSignature] = useState(null);
@@ -77,7 +77,7 @@ function StaffIssueForm({ handleSendEmail, handleOnPrint, iframeRef, deviceId, s
           <SendViaEmail
             text={"Send Using Email"}
             onClick={() => {
-              handleSendEmail(staffData?.staff_no, "Staff-Issue", deviceDetails?.id);
+              handleSendEmail(staffData?.staff_no, "Staff-Issue", deviceDetails?.id, clickedTransactionData?.id);
             }}
           />
           <PrintButton

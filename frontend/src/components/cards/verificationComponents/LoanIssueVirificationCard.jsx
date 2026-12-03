@@ -46,7 +46,7 @@ function LoanIssueVirificationCard({ deviceId, userId, returnDate }) {
   useEffect(() => {
     const data = { return_date: returnDate };
     HandleSetDocumentTemplate(disclaimerTemplate, userData, deviceDetails, data, setHtmlContent);
-  }, [disclaimerTemplate, userData, deviceDetails]);
+  }, [disclaimerTemplate, userData, deviceDetails, setHtmlContent]);
 
   return (
     <div className="flex flex-col ">

@@ -233,9 +233,9 @@ LIMIT 1`;
 };
 
 //get Issuer & Approver signatures
-const getIssuerAndreturnerAndApproverSignaturesHelper = async (device_serial_number, status, user_id) => {
+const getIssuerAndreturnerAndApproverSignaturesHelper = async (transactionId) => {
   try {
-    if (!device_serial_number || !status) {
+    if (!transactionId) {
       return console.log("All details must be provided");
     }
 
@@ -273,13 +273,11 @@ LEFT JOIN public.signatures approver_sig ON approver.staff_no = approver_sig.use
 LEFT JOIN public.staff returner ON dt.returned_by = returner.id
 
 LEFT JOIN public.signatures returner_sig ON returner.staff_no = returner_sig.user_id 
- WHERE dt.device_serial_number = $1
-    AND dt.status = $2
+ WHERE dt.id = $1
     ORDER BY
     dt.issue_date DESC NULLS LAST,
-    dt.id DESC
-LIMIT 1`;
-    const { rows } = await query(getIssuerApprover, [device_serial_number, status]);
+    dt.id DESC`;
+    const { rows } = await query(getIssuerApprover, [transactionId]);
 
     //console.log(device_transaction.rows[0]);
 

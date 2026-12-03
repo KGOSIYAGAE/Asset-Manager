@@ -243,8 +243,9 @@ export const approveDevice = async (id, data, showToast) => {
       return showToast(response.data.message, "success");
     }
   } catch (error) {
-    if (error.response.data && error.response.data.error) {
-      return showToast(error.response.data.message, "error");
+    if (error?.response?.data?.error) {
+      console.log(error?.response?.data?.message);
+      return showToast(error?.response?.data?.message, "error");
     } else {
       return showToast("An unexpected error occured, please try again.", "error");
     }

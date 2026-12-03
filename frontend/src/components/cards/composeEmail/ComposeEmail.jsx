@@ -8,7 +8,7 @@ import { getStaffDetails } from "../../../services/api/staff/Staff.Api";
 import { sendFormWithEmail } from "../../../services/api/notification/notification.Api";
 import { useToast } from "../../../context/ToastContext";
 
-function ComposeEmail({ onCanel, onSubmit, user_id, form_type, device_id, showToast }) {
+function ComposeEmail({ onCanel, onSubmit, user_id, form_type, device_id, transactionId, showToast }) {
   const [emailReciever, setEmailReciver] = useState([]);
   const [emailInput, setEmailInput] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
@@ -108,11 +108,10 @@ function ComposeEmail({ onCanel, onSubmit, user_id, form_type, device_id, showTo
               const emailData = {
                 user_id: user_id,
                 device_id: device_id,
+                transactionId: transactionId,
                 formType: form_type,
                 emailReciever: emailReciever,
               };
-
-              console.log(emailData);
 
               sendFormWithEmail(emailData, showToast);
               onSubmit();

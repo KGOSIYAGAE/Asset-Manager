@@ -24,7 +24,12 @@ function RejectIssueCard({ deviceUserDetails, onCanel, showToast, onSubmit }) {
 
         <div className="flex flex-col border-t-2 border-b-2 py-5 gap-5">
           <div className="flex flex-col border border-red-600 p-4 rounded-md">
-            <span className="text text-red-600">{`Are you sure you want to reject the assigning or loaning of device serial ${deviceUserDetails?.serial_no} to ${deviceUserDetails?.full_name}? Provide a reason below.`}</span>
+            <span className="text-sm font-semibold text-red-700"> Are you sure you want to reject this {deviceUserDetails.status === "Issue Approval required" ? "assignment" : "loan"}</span>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-red-700">
+              <li>The device will not be issued to {deviceUserDetails?.full_name}.</li>
+              <li>The request will be closed and the reason below will be recorded.</li>
+              <li>A new request will be needed if the user still requires a device.</li>
+            </ul>
           </div>
           <TextArea label={"Rejection Reason"} value={rejectReason} maxLength={1000} setOnChange={setRejectReason} />
         </div>

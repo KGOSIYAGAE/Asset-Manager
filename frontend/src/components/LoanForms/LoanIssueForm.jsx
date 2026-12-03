@@ -16,7 +16,7 @@ import SendViaEmail from "../buttons/sendViaEmail/SendViaEmail";
 import { getDocumentTemplate } from "../../services/api/documentTemplates/documentTemplates.Api";
 import { HandleSetDocumentTemplate } from "../../utils/HandleSetDocumentTemplate";
 
-function LoanIssueForm({ handleSendEmail, handleOnPrint, iframeRef, deviceId, user_id, deviceDetails_ }) {
+function LoanIssueForm({ handleSendEmail, handleOnPrint, iframeRef, deviceId, user_id, clickedTransactionData, deviceDetails_ }) {
   const [userData, setUserData] = useState();
   const [deviceDetails, setDeviceDetails] = useState();
   const [issuerReturnerApproverSignatures, setIssuerReturnerApproverSignature] = useState(null);
@@ -83,7 +83,7 @@ function LoanIssueForm({ handleSendEmail, handleOnPrint, iframeRef, deviceId, us
           <SendViaEmail
             text={"Send Using Email"}
             onClick={() => {
-              handleSendEmail(userData?.staff_no || userData?.student_number, "Loan-Issue", deviceDetails?.id);
+              handleSendEmail(userData?.staff_no || userData?.student_number, "Loan-Issue", deviceDetails?.id, clickedTransactionData.id);
             }}
           />
           <PrintButton

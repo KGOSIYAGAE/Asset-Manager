@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { BsClipboard2Pulse } from "react-icons/bs";
 import { FaArrowRight, FaUser, FaUserGraduate } from "react-icons/fa";
 import { FaHandHoldingDroplet, FaHandshakeSimple } from "react-icons/fa6";
@@ -12,8 +12,9 @@ import PieDevicesCategory from "../charts/pieChart/PieDevicesCategory";
 import DevicesStackedBarGraph from "../charts/stackedBargraph/DevicesStackedBarGraph";
 import DevicesWarrantySummaryTable from "../tables/DevicesWarrantySummaryTable";
 import PieDevicesIssuedLoanedUsers from "../charts/pieChart/PieDevicesIssuedLoanedUsers";
+import StaffContractEnding from "../tables/StaffContractEndingTable";
 
-function MainAdminDashboard({ loggedInUser, deviceStats, studentsStats, staffStats, path }) {
+function MainAdminDashboard({ loggedInUser, deviceStats, studentsStats, staffStats }) {
   const availableEnd = (deviceStats?.available_devices / deviceStats?.total_devices) * 100;
   const assignedEnd = availableEnd + (deviceStats?.assigned_devices / deviceStats?.total_devices) * 100;
   const loanedEnd = assignedEnd + (deviceStats?.loaned_devices / deviceStats?.total_devices) * 100;
@@ -22,10 +23,6 @@ function MainAdminDashboard({ loggedInUser, deviceStats, studentsStats, staffSta
 
   const issuedStaff = (deviceStats?.issued_to_staff / deviceStats?.assigned_devices) * 100;
   const issuedStudents = issuedStaff + (deviceStats?.loaned_to_students / deviceStats?.assigned_devices) * 100;
-
-  useEffect(() => {
-    console.log(deviceStats);
-  }, []);
 
   return (
     <div className="h-svh flex flex-col p-3 pb-32 gap-3 bg-zinc-50 overflow-y-scroll">
@@ -233,6 +230,7 @@ function MainAdminDashboard({ loggedInUser, deviceStats, studentsStats, staffSta
 
           {/*Staff Students Section*/}
         </div>
+
         <div className="grid lg:grid-cols-6 grid-rows-1 gap-5">
           {/* */}
           <div className="flex items-center col-span-3 bg-white gap-3 border shadow-md rounded-md p-5">
@@ -300,6 +298,9 @@ function MainAdminDashboard({ loggedInUser, deviceStats, studentsStats, staffSta
               </div>
             </div>
           </div>
+
+          {/*Device With Eding warranty*/}
+          <StaffContractEnding className={"table-view-summary"} />
         </div>
       </div>
     </div>

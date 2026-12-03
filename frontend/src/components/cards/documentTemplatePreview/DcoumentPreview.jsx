@@ -21,7 +21,7 @@ function DcoumentPreview({ documentTemplate, showPreview, setShowPreview }) {
   };
 
   return (
-    <div className="w-fit h-[690px] flex flex-col gap-3  bg-white rounded-md pt-2  overflow-auto">
+    <div className="w-full h-[690px] flex flex-col gap-3  bg-white rounded-md   overflow-auto">
       <div
         onClick={() => {
           setShowPreview(false);
@@ -30,7 +30,8 @@ function DcoumentPreview({ documentTemplate, showPreview, setShowPreview }) {
       >
         <IoMdClose size={25} />
       </div>
-      <div className="rounded-md" dangerouslySetInnerHTML={{ __html: htmlContent }} />
+      {/*<div className="" dangerouslySetInnerHTML={{ __html: htmlContent }} />*/}
+      <iframe title="Preview-Templates" srcDoc={htmlContent} className="flex-1 border-0 rounded-md" />
     </div>
   );
 }

@@ -119,6 +119,33 @@ export const getStaffStats = async (setStaffStats) => {
   }
 };
 
+//Hanlde get staff's stats
+export const getStaffTerminationList = async (data, setStaffContractEnding, setTotalPages) => {
+  console.log(data);
+  try {
+    const response = await axiosInstance.get(`/staff/staff-termination/`, {
+      showSpinner: true,
+      params: {
+        page: data.page,
+        limit: data.limit,
+        startDate: data.startDate,
+        endDate: data.endDate,
+      },
+    });
+
+    if (response.data.terminationStaff) {
+      setTotalPages(response.data.totalPages);
+      return setStaffContractEnding(response.data.terminationStaff);
+    }
+  } catch (error) {
+    if (error.response && error.response.data.error) {
+      return console.log(error.response.data.message);
+    } else {
+      return console.log("An unexpected error occured, please try again");
+    }
+  }
+};
+
 export const getUser = async (id, setFormData) => {
   if (!id) {
     return console.log("Staff number must be provided");

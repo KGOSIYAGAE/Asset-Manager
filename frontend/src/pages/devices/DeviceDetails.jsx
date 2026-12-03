@@ -101,9 +101,9 @@ function DeviceDetails({ path }) {
     iframeWindow.print();
   };
 
-  const handleSendEmail = (user_id, form_type, device_id) => {
+  const handleSendEmail = (user_id, form_type, device_id, transactionId) => {
     if (user_id && form_type && device_id) {
-      return setOpenModal({ isShown: true, type: "Send-Form", data: { user_id: user_id, form_type: form_type, device_id: device_id } });
+      return setOpenModal({ isShown: true, type: "Send-Form", data: { user_id: user_id, form_type: form_type, device_id: device_id, transactionId: transactionId } });
     }
 
     return showToast("Error opening email component", "error");
@@ -151,7 +151,7 @@ function DeviceDetails({ path }) {
               {deviceDetails?.status === "Assigned" || deviceDetails?.status === "Loaned" ? (
                 hasPermission("release") && (
                   <SubmitButton
-                    text={"Release User"}
+                    text={"Return Device"}
                     onClick={() => {
                       setOpenModal({ isShown: true, type: "release", data: "hello" });
                     }}
@@ -361,7 +361,7 @@ function DeviceDetails({ path }) {
         contentLabel=""
         className={`${
           openModal.type === "release"
-            ? "w-[60%] h-[200px] p-2 bg-white "
+            ? "w-[60%] h-[280px] p-2 bg-white "
             : openModal.type === "assign"
             ? "w-[60%] h-fit p-2 "
             : openModal.type === "approve-issue"
@@ -383,7 +383,7 @@ function DeviceDetails({ path }) {
               getDeviceDetails();
               setOpenModal({ isShown: false });
 
-              showToastBox("Loan Approval required, Email was sent to approver.", "info");
+              showToastBox("Approval required, Email was sent to approver.", "info");
             }}
             deviceId={deviceDetails?.id}
             showToast={showToast}
@@ -398,6 +398,7 @@ function DeviceDetails({ path }) {
               setOpenModal({ isShown: false });
             }}
             showToast={showToast}
+            deviceUserDetails={deviceDetails}
           />
         ) : openModal.type === "Student-Issue" ? (
           <StudentAOD
@@ -406,6 +407,7 @@ function DeviceDetails({ path }) {
             iframeRef={iframeRef}
             deviceId={deviceDetails?.id}
             student_no={deviceDetails?.current_user_id}
+            clickedTransactionData={openModal.data}
             deviceDetails_={deviceDetails}
           />
         ) : openModal.type === "Staff-Issue" ? (
@@ -415,6 +417,7 @@ function DeviceDetails({ path }) {
             iframeRef={iframeRef}
             deviceId={deviceDetails?.id}
             staff_no={deviceDetails?.current_user_id}
+            clickedTransactionData={openModal.data}
             deviceDetails_={deviceDetails}
           />
         ) : openModal.type === "Loan-Issue" ? (
@@ -424,6 +427,7 @@ function DeviceDetails({ path }) {
             iframeRef={iframeRef}
             deviceId={deviceDetails?.id}
             user_id={deviceDetails?.current_user_id}
+            clickedTransactionData={openModal.data}
             deviceDetails_={deviceDetails}
           />
         ) : openModal.type === "Return-form" ? (
@@ -456,11 +460,13 @@ function DeviceDetails({ path }) {
                 setOpenModal({ isShown: false });
               }}
               onSubmit={() => {
+                //showToastBox("Approval required, Email was sent to approver.", "info");
                 getDeviceDetails();
                 setOpenModal({ isShown: false });
               }}
               showToast={showToast}
               deviceUserDetails={deviceDetails}
+              showToastBox={showToastBox}
             />
           </div>
         ) : openModal.type === "Send-Form" ? (
@@ -468,6 +474,7 @@ function DeviceDetails({ path }) {
             user_id={openModal.data.user_id}
             form_type={openModal.data.form_type}
             device_id={openModal.data.device_id}
+            transactionId={openModal.data.transactionId}
             onCanel={() => {
               getDeviceDetails();
               setOpenModal({ isShown: false });

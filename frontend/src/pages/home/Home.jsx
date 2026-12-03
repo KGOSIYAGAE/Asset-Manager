@@ -58,6 +58,7 @@ function Home() {
       {hasPermission("support-admin-dash") && <MainAdminDashboard loggedInUser={currentUser} deviceStats={deviceStats} studentsStats={studentsStats} staffStats={staffStats} />}
       {hasPermission("support-tech-dash") && <SupportTechnicianDashboard allRepairsStats={allRepairsStats} />}
       {hasPermission("support-intern-dash") && <SupportInternDashboard allRepairsStats={allRepairsStats} />}
+      {hasPermission("support-intern-dash") && <SupportInternDashboard allRepairsStats={allRepairsStats} />}
     </div>
   );
 }

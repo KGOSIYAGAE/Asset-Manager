@@ -1,5 +1,6 @@
 require("dotenv").config();
 const fs = require("fs");
+const fsp = require("fs/promises");
 const path = require("path");
 const { query } = require("../util/pg_dbConnection");
 const { transporter } = require("../util/gmailTranspoter");
@@ -9,6 +10,7 @@ const { getIssuerAndreturnerAndApproverSignatures, getIssuerAndreturnerAndApprov
 const { handleTimeStampToText, getTodayDate } = require("../util/HelperMethods");
 const { getDocumentTemplateHelper } = require("./documentTemplateController");
 const { getEmailTemplatesHelper } = require("./emailTemplateController");
+const { buildForm, emailForm } = require("../util/formService");
 
 /*const f = await getDocumentTemplateHelper(formType);
 
@@ -529,6 +531,76 @@ const generatePdf = async (formContent) => {
   }
 };
 
+const safeName = (name) => {
+  return name.replace(/[^a-zA-Z0-9._-]/g, "_");
+};
+
+const SaveFileToStorage = async (type, fileName, pdfBuffer) => {
+  //PDF_STORAGE_PATH
+
+  //const BASE = "/mnt/asset-docs";
+  const BASE = "/ylocalhost/Share-Drive";
+
+  // type e.g. 'AOD', 'Issuing', 'Repair'
+  const year = new Date().getFullYear();
+  const dir = path.join(BASE, safeName(type), String(year));
+  await fsp.mkdir(dir, { recursive: true });
+
+  const finalPath = path.join(dir, safeName(fileName));
+  const tmpPath = finalPath + ".tmp";
+
+  await fsp.writeFile(tmpPath, pdfBuffer); // write to a temp file first
+  await fsp.rename(tmpPath, finalPath); // then rename, so no half-written PDFs appear
+
+  return finalPath;
+};
+
+//Send Email form via Email
+const sendFormViaEmail = async (req, res) => {
+  try {
+    const { user_id, device_id, formType, emailReciever, transactionId } = req.body;
+
+    if (!user_id || !device_id || !formType || !emailReciever || !transactionId) {
+      return res.status(400).json({ message: `All Details must be provided ++`, error: true });
+    }
+
+    const { pdfBuffer, emailHtml, subject, fileName, folder, emailFileName } = await buildForm({ user_id, device_id, formType, transactionId });
+
+    const emailFormResponse = await emailForm({ to: emailReciever, subject, emailHtml, pdfBuffer, emailFileName });
+
+    return res.status(200).json({ message: `Form successfully sent to email.`, error: false });
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
+
+///Test Email controller
+const testEmail = async (req, res) => {
+  try {
+    await sendEmail();
+
+    res.json({
+      success: true,
+      message: "Email sent!",
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      error: err.message,
+    });
+  }
+};
+
+module.exports = {
+  sendApprovalEmail,
+  sendApprovedEmail,
+  sendRejectionEmail,
+  sendFormViaEmail,
+  testEmail,
+};
+
+/*
 //Send Email form via Email
 const sendFormViaEmail = async (req, res) => {
   const { user_id, device_id, formType, emailReciever } = req.body;
@@ -573,11 +645,6 @@ const sendFormViaEmail = async (req, res) => {
       signatureResponses = await getIssuerAndreturnerAndApproverSignaturesHelper(deviceDetails.rows[0].serial_no, "Returned");
     }
 
-    /*return res.status(200).json({
-      success: true,
-     userDetails:userDetails
-    });*/
-
     //get email template
     let htmlContent;
     let subject;
@@ -592,8 +659,8 @@ const sendFormViaEmail = async (req, res) => {
         .replace(/{{form_type}}/g, "issued to you")
         .replace(/{{title}}/g, `Asset Issue Form`);
 
-      /* templatePdf = path.join(__dirname, "..", "util", "pdfTemplates", "Student_AOD_PDF_Template.html");
-      pdfContent = fs.readFileSync(templatePdf, "utf8");*/
+      //templatePdf = path.join(__dirname, "..", "util", "pdfTemplates", "Student_AOD_PDF_Template.html");
+      //pdfContent = fs.readFileSync(templatePdf, "utf8");
 
       const logoPath = path.join(process.cwd(), "public", "SPU_logo.png");
       const bannerImagePath = path.join(process.cwd(), "public", "ict_banner.png");
@@ -659,24 +726,6 @@ const sendFormViaEmail = async (req, res) => {
 
       const spuLogo = `data:image/jpeg;base64,${logoBase64}`;
 
-      /* pdfContent = pdfContent
-        .replace(/{{spu_logo}}/g, spuLogo)
-        .replace(/{{student_name}}/g, userDetails.rows[0].name)
-        .replace(/{{student_surname}}/g, userDetails.rows[0].surname)
-        .replace(/{{course_code}}/g, userDetails.rows[0].course_code)
-        .replace(/{{course_name}}/g, userDetails.rows[0].course_name)
-        .replace(/{{student_number}}/g, userDetails.rows[0].student_number)
-        .replace(/{{phone_number}}/g, userDetails.rows[0].phone_number)
-        .replace(/{{id_number}}/g, userDetails.rows[0].id_number)
-        .replace(/{{purchase_price}}/g, deviceDetails.rows[0].purchase_price)
-        .replace(/{{make}}/g, deviceDetails.rows[0].make)
-        .replace(/{{model}}/g, deviceDetails.rows[0].model)
-        .replace(/{{serial_number}}/g, deviceDetails.rows[0].serial_no)
-        .replace(/{{issue_date}}/g, deviceDetails.rows[0].issue_date)
-        .replace(/{{approver_signature}}/g, signatureResponses.approverSignature)
-        .replace(/{{student_signature}}/g, userDetails.rows[0].image_base64)
-        .replace(/{{issuer_signature}}/g, signatureResponses.issuerSignature);*/
-
       const bannerPath = path.join(process.cwd(), "public", "page_banner.png");
 
       const pageBanner = `data:image/png;base64,${fs.readFileSync(bannerPath).toString("base64")}`;
@@ -721,8 +770,8 @@ const sendFormViaEmail = async (req, res) => {
         .replace(/{{form_type}}/g, "returned by you")
         .replace(/{{title}}/g, `Asset Return Form`);
 
-      /*templatePdf = path.join(__dirname, "..", "util", "pdfTemplates", "Return-Form-PDF-Template.html");
-      pdfContent = fs.readFileSync(templatePdf, "utf8");*/
+      //templatePdf = path.join(__dirname, "..", "util", "pdfTemplates", "Return-Form-PDF-Template.html");
+      //pdfContent = fs.readFileSync(templatePdf, "utf8");
 
       const logoPath = path.join(process.cwd(), "public", "SPU_logo.png");
       const bannerImagePath = path.join(process.cwd(), "public", "ict_banner.png");
@@ -780,8 +829,8 @@ const sendFormViaEmail = async (req, res) => {
         .replace(/{{form_type}}/g, "loaned to you")
         .replace(/{{title}}/g, `Asset Loan Form`);
 
-      /* templatePdf = path.join(__dirname, "..", "util", "pdfTemplates", "Loan-Form-PDF-Template.html");
-      pdfContent = fs.readFileSync(templatePdf, "utf8");*/
+      //templatePdf = path.join(__dirname, "..", "util", "pdfTemplates", "Loan-Form-PDF-Template.html");
+      //pdfContent = fs.readFileSync(templatePdf, "utf8");
 
       const logoPath = path.join(process.cwd(), "public", "SPU_logo.png");
       const bannerImagePath = path.join(process.cwd(), "public", "ict_banner.png");
@@ -871,28 +920,4 @@ const sendFormViaEmail = async (req, res) => {
     throw error;
   }
 };
-
-///Test Email controller
-const testEmail = async (req, res) => {
-  try {
-    await sendEmail();
-
-    res.json({
-      success: true,
-      message: "Email sent!",
-    });
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-      error: err.message,
-    });
-  }
-};
-
-module.exports = {
-  sendApprovalEmail,
-  sendApprovedEmail,
-  sendRejectionEmail,
-  sendFormViaEmail,
-  testEmail,
-};
+*/

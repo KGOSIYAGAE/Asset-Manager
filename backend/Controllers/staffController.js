@@ -324,4 +324,76 @@ const getStaffStats = async (req, res) => {
   }
 };
 
-module.exports = { getAllStaff, getStaff, getSupportAdmins, getStaffDetails, createStaff, bulkCreateStaff, updateStaff, deleteStaff, getStaffStats };
+//Get staff stats
+const getStaffTerminationUsers = async (req, res) => {
+  try {
+    //11. Staff Members with ending contract (within the last 60 days) or expiring within the next 60 days
+
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const offset = (page - 1) * limit;
+
+    const startDate = req.query.startDate || null;
+    const endDate = req.query.endDate || null;
+
+    //Get total device that need approval
+    const countQuery = `SELECT COUNT(*) AS total
+FROM "StaffDetails" staff
+WHERE end_date::date BETWEEN COALESCE($1::date, CURRENT_DATE - INTERVAL '5 days')
+                         AND COALESCE($2::date, CURRENT_DATE + INTERVAL '30 days')
+  AND (is_deleted = false OR is_deleted IS NULL);`;
+
+    //Get device count
+    const countResponse = await query(countQuery, [startDate, endDate]);
+
+    if (!countResponse.rows) {
+      return res.status(400).json({ message: "An error occured fetching devices", error: true });
+    }
+
+    const totalDevices = countResponse.rows[0].total;
+    const totalPages = Math.ceil(totalDevices / limit);
+
+    const staffContractStatsQuery = `SELECT 
+    name, 
+    surname,  
+    staff_no,
+    post_name,
+    department_name,
+    to_char(start_date::timestamp with time zone, 'DD Month YYYY'::text) AS start_date,
+    to_char(end_date::timestamp with time zone, 'DD Month YYYY'::text) AS end_date,
+    CASE 
+        WHEN end_date::date < CURRENT_DATE THEN 'Expired'
+        ELSE 'Expiring Soon'
+    END AS contract_status,
+    CASE 
+        WHEN end_date::date < CURRENT_DATE 
+        THEN (CURRENT_DATE - end_date::date)   -- days past expiry
+        ELSE (end_date::date - CURRENT_DATE)   -- days until expiry
+    END AS days_diff,
+    CASE 
+        WHEN end_date::date < CURRENT_DATE 
+        THEN (CURRENT_DATE - end_date::date) || ' days ago'
+        ELSE (end_date::date - CURRENT_DATE) || ' days remaining'
+    END AS days_diff_label
+FROM "StaffDetails" staff
+WHERE end_date::date BETWEEN COALESCE($3::date, CURRENT_DATE - INTERVAL '5 days') 
+                         AND COALESCE($4::date, CURRENT_DATE + INTERVAL '60 days')
+  AND (is_deleted = false OR is_deleted IS NULL) 
+ORDER BY days_diff ASC 
+LIMIT $1 OFFSET $2;
+`;
+
+    const { rows } = await query(staffContractStatsQuery, [limit, offset, startDate, endDate]);
+
+    if (!rows) {
+      return res.status(400).json({ message: "Staff stats not found", error: true });
+    }
+
+    return res.status(200).json({ totalPages: totalPages, terminationStaff: rows, message: "Success", error: false });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ message: `Internal server error: ${error}`, error: true });
+  }
+};
+
+module.exports = { getAllStaff, getStaff, getSupportAdmins, getStaffDetails, createStaff, bulkCreateStaff, updateStaff, deleteStaff, getStaffStats, getStaffTerminationUsers };

@@ -11,7 +11,7 @@ import { generateUpgradeDate, getTodayDate } from "../../../utils/helperMethods"
 import { assignDevice, releaseDevice } from "../../../services/api/devices/Device.Api";
 import { handleReleaseDevice } from "../../../utils/HandleReleaseDevice";
 
-function ReleaseUser({ onCanel, onSubmit, showToast }) {
+function ReleaseUser({ onCanel, onSubmit, showToast, deviceUserDetails }) {
   const [selectedUser, setSelectedUser] = useState({ id: null, fullName: null, userId: null, userType: null, location: null });
 
   const params = useParams();
@@ -24,11 +24,18 @@ function ReleaseUser({ onCanel, onSubmit, showToast }) {
   }, []);
   return (
     <div className="">
-      <span className="font-semibold p-2">Release User</span>
+      <span className="font-semibold p-2">Return Device</span>
 
       <div className="flex flex-col gap-5 -z-50">
-        <div className="flex flex-col border border-red-400 p-4 rounded-md">
-          <span className="text-sm text-red-400">This operation will remove the current user.</span>
+        <div className="flex flex-col border border-red-600 p-4 rounded-md">
+          <span className="text-sm font-semibold text-red-700"> Are you sure you want to return this device from {deviceUserDetails?.full_name}?</span>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-red-700">
+            <li>Please confirm the device has been physically received and checked.</li>
+            <li>The device will be unassigned from this user and marked as available.</li>
+            <li>The user will no longer be responsible for the device once you confirm.</li>
+            <li>Any damage or missing accessories should be noted before you confirm.</li>
+            <li>The requester and the Assets Department will be notified.</li>
+          </ul>
         </div>
         {/*<div className="flex flex-col border-t-2 border-b-2 py-5 ">
           <div className="text-input col-span-2" onClick={() => {}}>

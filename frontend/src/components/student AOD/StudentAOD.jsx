@@ -15,7 +15,7 @@ import SendViaEmail from "../buttons/sendViaEmail/SendViaEmail";
 import { getDocumentTemplate } from "../../services/api/documentTemplates/documentTemplates.Api";
 import { HandleSetDocumentTemplate } from "../../utils/HandleSetDocumentTemplate";
 
-function StudentAOD({ deviceId, handleSendEmail, handleOnPrint, iframeRef, student_no, deviceDetails_ }) {
+function StudentAOD({ deviceId, handleSendEmail, handleOnPrint, iframeRef, student_no, clickedTransactionData, deviceDetails_ }) {
   const [studentData, setStudentData] = useState();
   const [deviceDetails, setDeviceDetails] = useState();
   const [issuerApproverSignatures, setIssuerApproverSignature] = useState(null);
@@ -78,7 +78,7 @@ function StudentAOD({ deviceId, handleSendEmail, handleOnPrint, iframeRef, stude
           <SendViaEmail
             text={"Send Using Email"}
             onClick={() => {
-              handleSendEmail(studentData?.student_number, "Student-Issue", deviceDetails?.id);
+              handleSendEmail(studentData?.student_number, "Student-Issue", deviceDetails?.id, clickedTransactionData?.id);
             }}
           />
           <PrintButton

@@ -38,8 +38,8 @@ function DeviceManufactureSelectInput({ label, deviceMake_id, isDisabled, device
   }, [deviceMake_id, manufactures]);
 
   return (
-    <div className="text-input col-span-2">
-      <span className="w-fit text-zinc-500 -mt-5 bg-white">{label}</span>
+    <div className="text-input col-span-2 group focus-within:border-red-600 ">
+      <span className="w-fit text-zinc-500 -mt-5 bg-white transition-colors group-focus-within:text-red-600">{label}</span>
       <select
         className="outline-none"
         value={manufacture_name}
