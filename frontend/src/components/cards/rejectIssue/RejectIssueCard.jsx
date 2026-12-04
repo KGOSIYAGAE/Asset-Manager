@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { handleReleaseDevice } from "../../../utils/HandleReleaseDevice";
 import SubmitButton from "../../buttons/SubmitButton";
+import TextArea from "../../inputs/textArea/TextArea";
+import { handleRejectDeviceIssueLoan } from "../../../utils/HandleRejectDeviceIssueLoan";
 
-function RejectIssueCard({ onCanel, full_name, laptopSerialNo, setShowToast, onSubmit }) {
+function RejectIssueCard({ deviceUserDetails, onCanel, showToast, onSubmit }) {
   const [selectedUser, setSelectedUser] = useState({ id: null, fullName: null, userId: null, userType: null, location: null });
 
   const params = useParams();
+  const [rejectReason, setRejectReason] = useState();
 
   useEffect(() => {
     setSelectedUser({
@@ -17,14 +19,19 @@ function RejectIssueCard({ onCanel, full_name, laptopSerialNo, setShowToast, onS
 
   return (
     <div>
-      <div className="flex flex-col gap-2 -z-50">
+      <div className="flex flex-col gap-2 -z-50 bg-white p-2 rounded-md">
         <span className="font-semibold p-2">{"Reject Device Assigning"}</span>
 
-        <div className="flex flex-col border-t-2 border-b-2 py-5 gap-3">
-          <div className="flex flex-col border border-red-400 p-4 rounded-md">
-            <span className="text-sm text-red-400">Are you sure you want to reject the assigning of the following device?</span>
+        <div className="flex flex-col border-t-2 border-b-2 py-5 gap-5">
+          <div className="flex flex-col border border-red-600 p-4 rounded-md">
+            <span className="text-sm font-semibold text-red-700"> Are you sure you want to reject this {deviceUserDetails.status === "Issue Approval required" ? "assignment" : "loan"}</span>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-red-700">
+              <li>The device will not be issued to {deviceUserDetails?.full_name}.</li>
+              <li>The request will be closed and the reason below will be recorded.</li>
+              <li>A new request will be needed if the user still requires a device.</li>
+            </ul>
           </div>
-          <span className="text-sm font-semibold">{`${laptopSerialNo} to ${full_name}`}</span>
+          <TextArea label={"Rejection Reason"} value={rejectReason} maxLength={1000} setOnChange={setRejectReason} />
         </div>
 
         <div className="flex justify-end p-3 gap-8">
@@ -34,7 +41,7 @@ function RejectIssueCard({ onCanel, full_name, laptopSerialNo, setShowToast, onS
           <SubmitButton
             text={"Reject"}
             onClick={() => {
-              handleReleaseDevice(selectedUser, params, onSubmit, setShowToast);
+              handleRejectDeviceIssueLoan(deviceUserDetails, rejectReason, params, onSubmit, showToast);
             }}
           />
         </div>

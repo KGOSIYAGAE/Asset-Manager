@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import SubmitButton from "../SubmitButton";
 
-function OpenSecondScreenButton({ btnLable, userId, deviceId, setShowToast, w = 800, h = 600 }) {
-  const [error, setError] = useState("");
+function OpenSecondScreenButton({ btnLable, userId, deviceId, formType, returnDate, showToast, w = 800, h = 600 }) {
+  const [error, setError] = useState();
 
   async function openOnSecondScreen() {
     try {
@@ -13,7 +13,7 @@ function OpenSecondScreenButton({ btnLable, userId, deviceId, setShowToast, w = 
         const { screens, currentScreen } = details;
 
         /*if (screens.length < 2) {
-          setShowToast({ isShow: true, type: "error", message: "Only one screen is detected, please connect second screen or Tablet." });
+          showToast("Only one screen is detected, please connect second screen or Tablet.", "error");
           throw new Error("Only one screen is detected.");
         }*/
 
@@ -27,8 +27,12 @@ function OpenSecondScreenButton({ btnLable, userId, deviceId, setShowToast, w = 
         const top = target.top;
         var url = "";
 
-        if (deviceId) {
-          url = `${window.location.origin}/user-form/${userId}/${deviceId}`;
+        if (deviceId && returnDate) {
+          url = `${window.location.origin}/user-form/${formType}/${userId}/${deviceId}/${returnDate}`;
+        } else if (deviceId && userId) {
+          url = `${window.location.origin}/user-form/${formType}/${userId}/${deviceId}`;
+        } else if (deviceId) {
+          url = `${window.location.origin}/user-form/${formType}/${deviceId}`;
         } else {
           url = `${window.location.origin}/user-form/${userId}`;
         }

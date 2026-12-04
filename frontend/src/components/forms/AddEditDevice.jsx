@@ -15,33 +15,43 @@ import { useInvoiceContext } from "../../hooks/useInvoiceContext";
 import InvoiceSelectInput from "../inputs/selectInputs/invoiceSelectInput/InvoiceSelectInput";
 import { handleTimeStamp } from "../../utils/dateConverter";
 import { getLoggedInUser, hasPermission } from "../../utils/getLoggedInUser";
-import CategorySelectInput from "../inputs/selectInputs/deviceCategorySelectInput/CategorySelectInput";
+import CategorySelectInput from "../inputs/selectInputs/categorySelectInput/CategorySelectInput";
 import { GetDeviceType } from "../../utils/helperMethods";
+import { useToast } from "../../context/ToastContext";
+import DeviceCategorySelectInput from "../inputs/selectInputs/deviceCategorySelectInput/DeviceCategorySelectInput ";
+import DeviceManufactureSelectInput from "../inputs/selectInputs/deviceManufactureSelectInput/DeviceManufactureSelectInput ";
+import DeviceModelSelectInput from "../inputs/selectInputs/deviceModelSelectInput/DeviceModelSelectInput ";
 
 function AddEditDevice({ path }) {
-  const [make, setMake] = useState("");
-  const [model, setModel] = useState("");
-  const [serial_no, setSerial_no] = useState("");
-  const [assetTag, setAssetTag] = useState("");
-  const [spec, setSpec] = useState("");
-  const [category, setCategory] = useState("Laptop"); // Laptop, desktop, all in one, Monitor
+  //const [make, setMake] = useState();
+  //const [model, setModel] = useState();
+  const [serial_no, setSerial_no] = useState();
+  const [assetTag, setAssetTag] = useState();
+  const [spec, setSpec] = useState();
+  //const [category, setCategory] = useState("Laptop"); // Laptop, desktop, all in one, Monitor
   const [device_condition, setDevice_Condition] = useState("New"); //New, Used, Faulty/ Scrap
   const [status, setStatus] = useState("Available"); //Available, Loaned, Assigned, Under Maintenance, Lost
-  const [warranty_end_date, setWarranty_End_date] = useState("");
-  const [invoice_no, setInvoice_no] = useState("");
-  const [supplier_name, setSupplier_name] = useState("");
+  const [warranty_end_date, setWarranty_End_date] = useState();
+  const [invoice_no, setInvoice_no] = useState();
+  const [supplier_name, setSupplier_name] = useState();
 
-  const [purchaseValue, setPurchaseValue] = useState("");
-  const [currentValue, setCurrentValue] = useState("");
+  const [purchaseValue, setPurchaseValue] = useState();
+  const [currentValue, setCurrentValue] = useState();
 
-  const [showToast, setShowToast] = useState({ isShown: false, type: null, message: null });
+  //const [showToast, setShowToast] = useState({ isShown: false, type: null, message: null });
   const [formType, setFormType] = useState("Add");
 
   const [deviceMufactures, setDeviceManufactures] = useState([]);
   const [deviceModels, setDeviceModels] = useState([]);
 
+  const [deviceCategory_id, setDeviceCategory_id] = useState(0);
+  const [deviceMake_id, setDeviceMake_id] = useState(0);
+  const [deviceModel_id, setDeviceModel_id] = useState(0);
+
   const params = useParams();
   const navigate = useNavigate();
+
+  const { showToast } = useToast();
 
   //handle auto populate make
   const handleMake = (deviceCategory) => {
@@ -52,7 +62,7 @@ function AddEditDevice({ path }) {
     }
   };
 
-  //handle auto populate make
+  //handle auto populate model
   const handleModel = (manufatures) => {
     for (let i = 0; i < deviceMufactures.length; i++) {
       if (deviceMufactures[i].name === manufatures) {
@@ -66,10 +76,8 @@ function AddEditDevice({ path }) {
     setFormType("Edit");
     setSerial_no(deviceDetails[0].serial_no);
     setAssetTag(deviceDetails[0].asset_tag);
-    setMake(deviceDetails[0].make);
-    setModel(deviceDetails[0].model);
+
     setSpec(deviceDetails[0].specification);
-    setCategory(deviceDetails[0].category);
     setDevice_Condition(deviceDetails[0].device_condition);
     setStatus(deviceDetails[0].status);
     setWarranty_End_date(handleTimeStamp(deviceDetails[0].warranty_end_date));
@@ -77,54 +85,63 @@ function AddEditDevice({ path }) {
     setInvoice_no(deviceDetails[0].invoice_number);
     setPurchaseValue(deviceDetails[0].purchase_price);
     setCurrentValue(deviceDetails[0].value_price);
+
+    setDeviceCategory_id(deviceDetails[0].category_id);
+    setDeviceMake_id(deviceDetails[0].manufacturer_id);
+    setDeviceModel_id(deviceDetails[0].model_id);
+
+    //handleMake(deviceDetails[0].category);
+    //handleModel(deviceDetails[0].make);
   };
 
   //Handle Submit
   const handleSubmit = () => {
     if (!serial_no) {
-      return setShowToast({ isShown: true, type: "error", message: "Device serial number must be provided." });
+      showToast();
+      return showToast("Device serial number must be provided.", "error");
     }
     if (!assetTag) {
-      return setShowToast({ isShown: true, type: "error", message: "Device asset number must be provided." });
+      return showToast("Device asset number must be provided.", "error");
     }
     if (!status) {
-      return setShowToast({ isShown: true, type: "error", message: "Device status must be provided." });
+      return showToast("Device status must be provided.", "error");
     }
     if (!device_condition) {
-      return setShowToast({ isShown: true, type: "error", message: "Device condition must be provided." });
+      return showToast("Device condition must be provided.", "error");
     }
-    if (!category) {
-      return setShowToast({ isShown: true, type: "error", message: "Device category must be selected." });
+    /*if (!deviceCategory_id) {
+      return showToast("Device category must be selected.", "error");
     }
-    if (!make) {
-      return setShowToast({ isShown: true, type: "error", message: "Device manufacture must be provided." });
+    if (!deviceMake_id) {
+      return showToast("Device manufacture must be provided.", "error");
+    }*/
+    if (!deviceModel_id) {
+      return showToast("Device model must be provided.", "error");
     }
     if (!warranty_end_date) {
-      return setShowToast({ isShown: true, type: "error", message: "Device warranty end date must be provided." });
+      return showToast("Device warranty end date must be provided.", "error");
     }
     if (!purchaseValue) {
-      return setShowToast({ isShown: true, type: "error", message: "Device purchase value must be provided." });
+      return showToast("Device purchase value must be provided.", "error");
     }
     if (!currentValue) {
-      return setShowToast({ isShown: true, type: "error", message: "Device current value must be provided." });
+      return showToast("Device current value must be provided.", "error");
     }
     if (!supplier_name) {
-      return setShowToast({ isShown: true, type: "error", message: "Supplier name must be provided." });
+      return showToast("Supplier name must be provided.", "error");
     }
     if (!invoice_no) {
-      return setShowToast({ isShown: true, type: "error", message: "Device invoice number must be provided." });
+      return showToast("Device invoice number must be provided.", "error");
     }
     if (!spec) {
-      return setShowToast({ isShown: true, type: "error", message: "Device specification must be provided." });
+      return showToast("Device specification must be provided.", "error");
     }
 
     const deviceDetails = {
       assetTag,
-      make,
-      model,
+      deviceModel_id,
       serial_no,
       spec,
-      category,
       device_condition,
       status,
       warranty_end_date,
@@ -136,11 +153,11 @@ function AddEditDevice({ path }) {
     };
 
     if (formType === "Add") {
-      addDevice(deviceDetails, setShowToast);
+      addDevice(deviceDetails, showToast);
     } else {
       const { id } = params;
       if (id) {
-        updateDevice(id, deviceDetails, setShowToast);
+        updateDevice(id, deviceDetails, showToast);
       }
     }
   };
@@ -166,57 +183,57 @@ function AddEditDevice({ path }) {
         <div className="flex justify-between">
           <span className="heading-text">Device Details</span>
         </div>
-        <div className="grid grid-cols-8 gap-8 pt-5">
-          <div className="col-span-3">
+        <div className="grid grid-cols-8 gap-8 pt-5 ">
+          <div className="col-span-5 lg:col-span-3">
             {/*<SelectInput label={"Category"} value={category} options={deviceCategory} optionName={"name"} isDisabled={false} setOnChange={setCategory} />*/}
-            <CategorySelectInput label={"Category"} value={category} options={ICT_DEVICES} setOnChange={setCategory} onChoose={handleMake} />
+            <DeviceCategorySelectInput label={"Category"} category_id={deviceCategory_id} isDisabled={false} setCategory_id={setDeviceCategory_id} />
           </div>
 
-          <div className="col-span-2">
+          <div className="col-span-4 lg:col-span-2">
             {/*<SelectInput label={"Manufacture"} value={make} options={deviceManufacture} optionName={"name"} isDisabled={false} setOnChange={setMake} onChoose={handleModel} />*/}
-            <CategorySelectInput label={"Make"} value={make} options={deviceMufactures} setOnChange={setMake} onChoose={handleModel} />
+            <DeviceManufactureSelectInput label={"Make"} deviceMake_id={deviceMake_id} isDisabled={false} deviceCategory_id={deviceCategory_id} setDeviceMake_id={setDeviceMake_id} />
           </div>
-          <div className="col-span-2">
+          <div className="col-span-4 lg:col-span-2">
             {/*<SelectInput label={"Model"} value={model} options={modelList} optionName={"name"} opisDisabled={false} setOnChange={setModel} />*/}
-            <CategorySelectInput label={"Model"} value={model} options={deviceModels} setOnChange={setModel} />
+            <DeviceModelSelectInput label={"Model"} deviceModel_id={deviceModel_id} isDisabled={false} deviceMake_id={deviceMake_id} setDeviceModel_id={setDeviceModel_id} setSpec={setSpec} />
           </div>
 
-          <div className="col-span-2">
+          <div className="col-span-5 lg:col-span-2">
             <TextInput label={"Serial Number"} value={serial_no} isDisabled={false} maxLength={30} setOnChange={setSerial_no} />
           </div>
-          <div className="col-span-2">
+          <div className="col-span-3 lg:col-span-2">
             <TextInput label={"Asset Tag"} value={assetTag} isDisabled={false} maxLength={6} setOnChange={setAssetTag} />
           </div>
 
-          <div className="col-span-2">
+          <div className="col-span-4 lg:col-span-2">
             <SelectInput label={"Status"} value={status} options={deviceStatus} optionName={"name"} isDisabled={false} setOnChange={setStatus} onChoose={() => {}} />
           </div>
 
-          <div className="col-span-2">
+          <div className="col-span-4 lg:col-span-2">
             <SelectInput label={"Condition"} value={device_condition} options={deviceCondition} optionName={"name"} isDisabled={false} setOnChange={setDevice_Condition} onChoose={() => {}} />
           </div>
 
-          <div className="col-span-2">
+          <div className="col-span-5 lg:col-span-2">
             <DateTimePicker label={"Warranty End Date"} value={warranty_end_date} setOnChange={setWarranty_End_date} />
           </div>
 
-          <div className="col-span-3">
+          <div className="col-span-4 lg:col-span-3">
             <TextInput label={"Purchase Value"} value={purchaseValue} isDisabled={false} maxLength={10} setOnChange={setPurchaseValue} />
           </div>
 
-          <div className="col-span-3">
+          <div className="col-span-4 lg:col-span-3">
             <TextInput label={"Current Value"} value={currentValue} isDisabled={false} maxLength={10} setOnChange={setCurrentValue} />
           </div>
 
-          <div className="col-span-3">
+          <div className="col-span-5 lg:col-span-3">
             <TextInput label={"Supplier Name"} value={supplier_name} isDisabled={false} maxLength={50} setOnChange={setSupplier_name} />
           </div>
 
-          <div className="col-span-3">
+          <div className="col-span-3 lg:col-span-3">
             <TextInput label={"Invoice Number"} value={invoice_no} isDisabled={false} maxLength={50} setOnChange={setInvoice_no} />
           </div>
 
-          <div className="col-span-8">
+          <div className=" col-span-8">
             <TextArea label={"Specification"} value={spec} isDisabled={false} setOnChange={setSpec} />
           </div>
         </div>
@@ -230,7 +247,6 @@ function AddEditDevice({ path }) {
           {formType === "Add" ? hasPermission("create") && <SubmitButton text={"Submit"} onClick={handleSubmit} /> : hasPermission("edit") && <SubmitButton text={"Update"} onClick={handleSubmit} />}
         </div>
       </div>
-      <ToastMessage isShown={showToast.isShown} type={showToast.type} message={showToast.message} onClose={() => setShowToast({ isShown: false })} />
     </div>
   );
 }

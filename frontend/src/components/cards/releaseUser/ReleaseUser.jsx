@@ -11,35 +11,10 @@ import { generateUpgradeDate, getTodayDate } from "../../../utils/helperMethods"
 import { assignDevice, releaseDevice } from "../../../services/api/devices/Device.Api";
 import { handleReleaseDevice } from "../../../utils/HandleReleaseDevice";
 
-function ReleaseUser({ onCanel, onSubmit, setShowToast }) {
+function ReleaseUser({ onCanel, onSubmit, showToast, deviceUserDetails }) {
   const [selectedUser, setSelectedUser] = useState({ id: null, fullName: null, userId: null, userType: null, location: null });
 
   const params = useParams();
-
-  //Handle release device
-  /*const handleReleaseDevice = (selectedUser, params, onSubmit, setShowToast) => {
-    if (!selectedUser.fullName) {
-      return setShowToast({ isShow: true, type: "error", message: "Please select user." });
-    }
-
-    const { id } = params;
-    if (!id) {
-      return setShowToast({ isShown: true, type: "error", message: "Device Id not provided" });
-    }
-
-    //Release user
-    const data = {
-      fullName: selectedUser.fullName,
-      status: "Available",
-      userId: selectedUser.userId,
-      return_date: null,
-      upgradeDate: null,
-      date_issued: null,
-    };
-
-    releaseDevice(id, data, setShowToast);
-    return onSubmit();
-  };*/
 
   useEffect(() => {
     setSelectedUser({
@@ -48,24 +23,31 @@ function ReleaseUser({ onCanel, onSubmit, setShowToast }) {
     });
   }, []);
   return (
-    <div>
-      <span className="font-semibold p-2">Release User</span>
+    <div className="">
+      <span className="font-semibold p-2">Return Device</span>
 
       <div className="flex flex-col gap-5 -z-50">
-        <div className="flex flex-col border border-red-400 p-4 rounded-md">
-          <span className="text-sm text-red-400">This operation will remove the current user.</span>
+        <div className="flex flex-col border border-red-600 p-4 rounded-md">
+          <span className="text-sm font-semibold text-red-700"> Are you sure you want to return this device from {deviceUserDetails?.full_name}?</span>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-red-700">
+            <li>Please confirm the device has been physically received and checked.</li>
+            <li>The device will be unassigned from this user and marked as available.</li>
+            <li>The user will no longer be responsible for the device once you confirm.</li>
+            <li>Any damage or missing accessories should be noted before you confirm.</li>
+            <li>The requester and the Assets Department will be notified.</li>
+          </ul>
         </div>
-        <div className="flex flex-col border-t-2 border-b-2 py-5 ">
+        {/*<div className="flex flex-col border-t-2 border-b-2 py-5 ">
           <div className="text-input col-span-2" onClick={() => {}}>
             <span className="w-fit text-zinc-500 -mt-5 bg-white">New User</span>
             <span>{selectedUser?.fullName ? `${selectedUser.fullName} - ${selectedUser.userId}` : "- Select User -"}</span>
           </div>
-        </div>
+        </div>*/}
         <div className="flex justify-end p-3 gap-8">
           <button className="flex  rounded-sm p-3" onClick={onCanel}>
             Cancel
           </button>
-          <SubmitButton text={"Release"} onClick={() => handleReleaseDevice(selectedUser, params, onSubmit, setShowToast)} />
+          <SubmitButton text={"Release"} onClick={() => handleReleaseDevice(selectedUser, params, onSubmit, showToast)} />
         </div>
       </div>
     </div>
@@ -78,11 +60,11 @@ export default ReleaseUser;
  const [showUsers, setShowUsers] = useState({ isShow: false });
   const [selectedUser, setSelectedUser] = useState({ id: null, fullName: null, userId: null, userType: null, location: null });
 
-  const [searchValue, setSearchValue] = useState("");
+  const [searchValue, setSearchValue] = useState();
   const [searchResultsData, setSearchResultsData] = useState([]);
 
-  const [userType, setUserType] = useState("");
-  const [formType, setFormType] = useState("");
+  const [userType, setUserType] = useState();
+  const [formType, setFormType] = useState();
 
   const params = useParams();
   const navigate = useNavigate();

@@ -1,74 +1,112 @@
-import { assignDevice } from "../services/api/devices/Device.Api";
+import { useToast } from "../context/ToastContext";
+import { approveDevice, assignDevice } from "../services/api/devices/Device.Api";
+import { getLoggedInUser } from "./getLoggedInUser";
+import { handleSendApprovalEmail } from "./handleNotificationEmails";
 import { generateUpgradeDate, getTodayDate } from "./helperMethods";
+import { navigateTo } from "./navigate";
 import { postMessage } from "./VerificationPostMessage";
 
-//Handle assign device to staff
-export const handleAssignDeviceToStaff = async (staffData, deviceDetails, setShowToast) => {
-  if (!staffData?.name) {
-    return setShowToast({ isShow: true, type: "error", message: "Please select user." });
+export const handleAssignDeviceToStaff = async (staffData, deviceDetails, issuedBy, showToast) => {
+  try {
+    if (!staffData?.name) {
+      return showToast("Please select user.", "error");
+    }
+
+    let userEndDate;
+
+    if (staffData?.end_date) {
+      userEndDate = staffData?.end_date;
+    }
+
+    const loggedInUser = getLoggedInUser();
+
+    const data = {
+      issued_by: loggedInUser.id ? loggedInUser.id : issuedBy,
+      status: "Issue Approval required",
+      userId: staffData.staff_no,
+      userEndDate: userEndDate || null,
+      user_type: "Staff",
+    };
+
+    const { error, message } = await assignDevice(deviceDetails?.id, data);
+
+    if (error) {
+      console.log(message);
+      return postMessage(message);
+    } else {
+      //handleSendApprovalEmail(staffData, deviceDetails, issuedBy, setShowToast, "Issue");
+      //const response = await handleSendApprovalEmail(staffData, deviceDetails, issuedBy, showToast, "Issue");
+      navigateTo("/Success");
+      return true;
+    }
+  } catch (error) {
+    return console.log(error);
   }
-
-  const data = {
-    fullName: `${staffData?.name} ${staffData?.surname}`,
-    status: "Assigned",
-    date_issued: getTodayDate(),
-    userId: staffData.staff_no,
-    return_date: (() => {
-      if (staffData.contract_type === "Permanent") {
-        return null;
-      }
-      return staffData.end_date;
-    })(),
-    upgradeDate: (() => {
-      if (staffData.staff_no.toString().length <= 5 && staffData.contract_type === "Permanent") {
-        return generateUpgradeDate(getTodayDate());
-      }
-      return null;
-    })(),
-  };
-
-  await assignDevice(deviceDetails?.id, data, setShowToast);
-
-  return postMessage(staffData?.name, staffData?.surname);
 };
 //////////////////////////////////////////////////////
 
 //Handle assign device to staff
-export const handleAssignDeviceToStudent = async (studentDetails, deviceDetails, setShowToast) => {
-  console.log(studentDetails.student_number);
+export const handleAssignDeviceToStudent = async (studentDetails, deviceDetails, issuedBy, showToast) => {
+  try {
+    if (!studentDetails?.name) {
+      return showToast("Please select user.", "error");
+    }
 
-  if (!studentDetails?.name) {
-    return setShowToast({ isShow: true, type: "error", message: "Please select user." });
+    const loggedInUser = getLoggedInUser();
+
+    const data = {
+      issued_by: loggedInUser.id ? loggedInUser.id : issuedBy,
+      status: "Issue Approval required",
+      userId: studentDetails.student_number,
+      user_type: "Student",
+    };
+
+    const { error, message } = await assignDevice(deviceDetails?.id, data);
+
+    //handleSendApprovalEmail(studentDetails, deviceDetails, issuedBy, showToast, "Issue");
+
+    if (error) {
+      console.log(message);
+      return postMessage(message);
+    } else {
+      //const response = await handleSendApprovalEmail(studentDetails, deviceDetails, issuedBy, showToast, "Issue");
+      navigateTo("/Success");
+      return true;
+    }
+  } catch (error) {
+    return console.log(error);
   }
-
-  const data = {
-    fullName: `${studentDetails?.name} ${studentDetails?.surname}`,
-    status: "Approval required",
-    date_issued: getTodayDate(),
-    userId: studentDetails.student_number,
-  };
-
-  await assignDevice(deviceDetails?.id, data, setShowToast);
-
-  return postMessage(studentDetails?.name, studentDetails?.surname);
 };
 //////////////////////////////////////////////////////
 
-//Handle assign device to staff
-export const handleApproveDevice = async (deviceUserDetails, setShowToast) => {
-  if (!deviceUserDetails?.full_name) {
-    return setShowToast({ isShow: true, type: "error", message: "Please select user." });
-  }
+//Handle assign device to user
+export const handleIssueApproveDevice = async (deviceUserDetails, onSubmit, showToast) => {
+  const loggedInUser = getLoggedInUser();
 
   const data = {
-    fullName: `${deviceUserDetails?.full_name}`,
+    approved_by: loggedInUser.id,
     status: "Assigned",
-    date_issued: getTodayDate(),
-    userId: deviceUserDetails?.user_id,
+    deviceTransactionId: deviceUserDetails?.device_transaction_id,
   };
 
-  await assignDevice(deviceUserDetails?.id, data, setShowToast);
+  await approveDevice(deviceUserDetails?.id, data, showToast);
 
-  return postMessage(deviceUserDetails?.full_name, "");
+  return onSubmit();
+};
+//////////////////////////////////////////////////////
+
+//Handle loan device
+export const handleLoanApproveDevice = async (deviceUserDetails, onSubmit, showToast) => {
+  const loggedInUser = getLoggedInUser();
+
+  const data = {
+    approved_by: loggedInUser.id,
+    status: "Loaned",
+    deviceTransactionId: deviceUserDetails?.device_transaction_id,
+  };
+
+  await approveDevice(deviceUserDetails?.id, data, showToast);
+
+  return onSubmit();
 };
 //////////////////////////////////////////////////////
